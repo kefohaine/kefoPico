@@ -118,7 +118,7 @@ private:
     bool _completedFilter = false;
     bool _newFilter = false;
     bool _bigStepJumpPending = false;
-    char _bigStepLetter[2] = {};
+    char _bigStepLetter[5] = {};
     /// @brief Most played file name, cached by game data version.
     mutable u32 _mostPlayedVersion = 0xFFFFFFFF;
     mutable char _mostPlayedFileName[FF_LFN_BUF + 1] = {};

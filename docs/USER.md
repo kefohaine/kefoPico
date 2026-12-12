@@ -12,14 +12,14 @@ and the launcher's own `_pico/` folder and `_picoboot.nds` are not listed there.
 
 | Input | Action |
 |---|---|
-| A | Open a folder or another file, or the selected game's actions sheet. |
-| B | Close the open sheet; in the browser, go up a folder (not at the drive root). |
+| A | Open an item; launch a selected game. |
+| B | Close the open item or sheet; in the browser, go up a folder (not at the drive root). |
 | X | Toggle the selected game's favorite mark. |
-| Y | Coming soon. |
+| Y | Open the selected game's Game Actions. |
 | Arrows | Navigate the menu. |
-| L / R | Jump straight to the next/previous initial's first game in name-sorted folders and toast the initial; with Recent sorting the toast says Unavailable. |
-| START | Launch the selected game. |
-| SELECT | Pick a random game, show it, then launch it a second later. |
+| L / R | Leap to the next/previous group: by initial in name-sorted folders, or by year with Release date sorting. Recent sorting does not support leaps. |
+| START | Take a screenshot of both screens. |
+| SELECT | Launch a random game in the current folder, scrolling to it before launch. |
 
 ## Filter
 
@@ -86,6 +86,9 @@ In addition to the stock layout and sort choices:
 - **Light** (DS Lite/DSi): four or five levels, read live at startup, never
   stored.
 - **Recent** sorting, newest first, unplayed last.
+- **Release date** sorting, newest first, undated games last. Dates are read from
+  the final numeric part of a filename (for example, `Game.20251211.nds`);
+  L/R jumps between release years and shows the year in a toast.
 
 ## Favorites, tracking and stats
 
@@ -96,8 +99,8 @@ a filled teal leaf for a game never
 launched, a green check for completed, a gold star for favorite, and a red
 heart for the most-launched game.
 
-**A** on a game opens the **Actions** sheet with **Save** and
-**Attributes**.
+**Y** on a game opens the **Game Actions** sheet with **Save** and
+**Attributes**; **A** launches it.
 
 **Attributes** holds **Favorite** and **Completed** toggles with **Yes** or
 **No** at the right. Picking one flips its state and applies immediately.
@@ -123,6 +126,11 @@ Saves stay next to their ROM, exactly as the stock launcher keeps them:
 `/Games/nds/Some Game.nds` uses `/Games/nds/Some Game.sav`. The one exception is
 `/_pico/temporary.sav`, which the launcher deletes at every boot when present.
 
+## Screenshots
+
+**START** saves the current screens as `/_pico/screenshots/shotNNN_bot.bmp` and
+`shotNNN_top.bmp`.
+
 ## Random, music, DSi-only
 
 - **Random:** SELECT picks a game from the current folder after filters,
@@ -137,7 +145,7 @@ Saves stay next to their ROM, exactly as the stock launcher keeps them:
 
 | Key | Meaning |
 |---|---|
-| `romBrowserSortMode` | Also accepts `RecentlyPlayed`. |
+| `romBrowserSortMode` | Also accepts `RecentlyPlayed` and `ReleaseDate`. |
 | `romBrowserHideEmptyFolders` | Empty folders are hidden by default. |
 | `launchTracking` | `false` stops launch counts and dates. |
 | `uiLanguage` | `system` (default), `english`, `french`, `german`, `italian` or `spanish`. |

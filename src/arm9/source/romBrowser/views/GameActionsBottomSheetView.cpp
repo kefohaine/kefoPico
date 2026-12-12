@@ -4,13 +4,13 @@
 #include "checkMarker.h"
 #include "gameCardIcon.h"
 #include "i18n/I18n.h"
-#include "QuickActionsBottomSheetView.h"
+#include "GameActionsBottomSheetView.h"
 
-QuickActionsBottomSheetView::QuickActionsBottomSheetView(
+GameActionsBottomSheetView::GameActionsBottomSheetView(
     IRomBrowserController* romBrowserController,
     const MaterialColorScheme* materialColorScheme,
     const IFontRepository* fontRepository)
-    : MenuSheetView(I18n::Get(Str::QuickActions), materialColorScheme, fontRepository,
+    : MenuSheetView(I18n::Get(Str::GameActions), materialColorScheme, fontRepository,
         DefaultGeometry())
     , _romBrowserController(romBrowserController)
 {
@@ -22,7 +22,7 @@ QuickActionsBottomSheetView::QuickActionsBottomSheetView(
     GetItem(ITEM_ATTRIBUTES)->SetPlaysNavigationCue(true);
 }
 
-void QuickActionsBottomSheetView::Activate(int index)
+void GameActionsBottomSheetView::Activate(int index)
 {
     if (index == ITEM_SAVE)
         _romBrowserController->ShowSave(_romBrowserController->GetTriggerFileInfo());
@@ -30,7 +30,7 @@ void QuickActionsBottomSheetView::Activate(int index)
         _romBrowserController->ShowAttributes(_romBrowserController->GetTriggerFileInfo());
 }
 
-void QuickActionsBottomSheetView::Close()
+void GameActionsBottomSheetView::Close()
 {
     _romBrowserController->HideGameActions();
 }

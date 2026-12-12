@@ -6,10 +6,10 @@
 class MaterialColorScheme;
 class IFontRepository;
 
-/// @brief The Actions sheet: Save and Attributes.
-class QuickActionsBottomSheetView : public MenuSheetView
+/// @brief The Game Actions sheet: Save and Attributes.
+class GameActionsBottomSheetView : public MenuSheetView
 {
-    SHARED_ONLY(QuickActionsBottomSheetView)
+    SHARED_ONLY(GameActionsBottomSheetView)
 
 public:
     void Activate(int index) override;
@@ -27,7 +27,7 @@ private:
 
     IRomBrowserController* _romBrowserController;
 
-    QuickActionsBottomSheetView(IRomBrowserController* romBrowserController,
+    GameActionsBottomSheetView(IRomBrowserController* romBrowserController,
         const MaterialColorScheme* materialColorScheme,
         const IFontRepository* fontRepository);
 };

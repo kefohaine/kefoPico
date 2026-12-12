@@ -20,6 +20,7 @@
 #define KEY_COMPLETED         "completed"
 #define KEY_LAUNCH_COUNT      "launchCount"
 #define KEY_LAST_PLAYED       "lastPlayed"
+#define KEY_RELEASE_DATE      "releaseDate"
 #define KEY_PATH              "path"
 
 // ArduinoJson silently drops data when its pool is exhausted, so the pool is
@@ -191,6 +192,21 @@ void JsonGameDataService::RecordLaunch(const char* fileName, const char* gameCod
     _version++;
 }
 
+bool JsonGameDataService::SetReleaseDate(const char* fileName, const char* releaseDate)
+{
+    const char* value = releaseDate ? releaseDate : "";
+    GameDataEntry* entry = Find(fileName);
+    if (!entry && value[0] == 0)
+        return false;
+    if (!entry)
+        entry = GetOrCreateEntry(fileName, nullptr);
+    if (!entry || strcmp(entry->releaseDate.GetString(), value) == 0)
+        return false;
+    entry->releaseDate = value;
+    _version++;
+    return true;
+}
+
 void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
 {
     // The file existed but this run could not read it, so memory holds at most
@@ -215,7 +231,8 @@ void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
         // path without a launch, is kept.
         if (!entry.favorite && !entry.completed &&
             entry.launchCount == 0 && entry.gameCode.GetString()[0] == 0 &&
-            entry.lastPlayed.GetString()[0] == 0 && entry.path.GetString()[0] == 0)
+            entry.lastPlayed.GetString()[0] == 0 && entry.path.GetString()[0] == 0 &&
+            entry.releaseDate.GetString()[0] == 0)
             continue;
         auto game = games[entry.fileName.GetString()].to<JsonObject>();
         if (entry.gameCode.GetString()[0] != 0)
@@ -228,6 +245,8 @@ void JsonGameDataService::SaveAsync(TaskQueueBase* ioTaskQueue)
             game[KEY_LAUNCH_COUNT] = entry.launchCount;
         if (entry.lastPlayed.GetString()[0] != 0)
             game[KEY_LAST_PLAYED] = entry.lastPlayed.GetString();
+        if (entry.releaseDate.GetString()[0] != 0)
+            game[KEY_RELEASE_DATE] = entry.releaseDate.GetString();
         if (entry.path.GetString()[0] != 0)
             game[KEY_PATH] = entry.path.GetString();
     }
@@ -380,5 +399,6 @@ void JsonGameDataService::Load()
         entry->completed = item.value()[KEY_COMPLETED] | false;
         entry->launchCount = item.value()[KEY_LAUNCH_COUNT] | 0u;
         entry->lastPlayed = item.value()[KEY_LAST_PLAYED] | "";
+        entry->releaseDate = item.value()[KEY_RELEASE_DATE] | "";
     }
 }

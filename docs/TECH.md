@@ -73,6 +73,7 @@ to edit it; deleting it resets all favorites and library counts.
       "completed": true,
       "launchCount": 12,
       "lastPlayed": "2026-07-16 21:03",
+      "releaseDate": "2025-12-11",
       "path": "/Games/nds/Some Game.nds"
     },
     "tetris.gb": {
@@ -96,6 +97,7 @@ launcher omits any key holding its default value.
 | `completed` | bool | `true` | Marked as completed. Absent means not completed. |
 | `launchCount` | number | > 0 | How many times the game was launched. |
 | `lastPlayed` | string | non-empty | `"YYYY-MM-DD HH:MM"`, 24-hour clock. Lexicographic order equals chronological order. |
+| `releaseDate` | string | non-empty | `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, parsed from the final numeric part of the file name and used for Release date sorting. |
 | `path` | string | non-empty | Full path at the last launch. Kept for tools; the browser scans the card live instead of using it. |
 
 An entry with no recorded data is pruned on the next write.

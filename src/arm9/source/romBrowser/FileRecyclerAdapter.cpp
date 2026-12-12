@@ -4,6 +4,7 @@
 #include "IRomBrowserController.h"
 #include "FileType/FileType.h"
 #include "services/settings/RomBrowserDisplaySettings.h"
+#include "services/gamedata/IGameDataService.h"
 #include "FileInfoManager.h"
 #include "viewModels/IRomBrowserItemViewModel.h"
 #include "FileRecyclerAdapter.h"
@@ -15,6 +16,24 @@ static char GetInitial(const FileInfo& fileInfo)
     return toupper((unsigned char)fileInfo.GetFileName()[0]);
 }
 
+static int GetReleaseYear(const FileInfo& fileInfo, IGameDataService* gameDataService)
+{
+    if (!gameDataService)
+        return 0;
+    const auto* entry = gameDataService->GetEntry(fileInfo.GetFileName());
+    const char* date = entry ? entry->releaseDate.GetString() : "";
+    if (strlen(date) < 4)
+        return 0;
+    int year = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        if (date[i] < '0' || date[i] > '9')
+            return 0;
+        year = year * 10 + date[i] - '0';
+    }
+    return year;
+}
+
 u32 FileRecyclerAdapter::GetItemCount() const
 {
     return _fileInfoManager->GetItemCount();
@@ -23,9 +42,11 @@ u32 FileRecyclerAdapter::GetItemCount() const
 int FileRecyclerAdapter::GetBigStepTarget(int fromIdx, int direction) const
 {
     auto sortMode = _romBrowserController->GetRomBrowserDisplaySettings().sortMode;
-    if (sortMode != RomBrowserSortMode::NameAscending && sortMode != RomBrowserSortMode::NameDescending)
+    bool releaseDateSort = sortMode == RomBrowserSortMode::ReleaseDate;
+    if (!releaseDateSort && sortMode != RomBrowserSortMode::NameAscending &&
+        sortMode != RomBrowserSortMode::NameDescending)
     {
-        return -1; // sorted by date, where initials are in no particular order
+        return -1; // only name order and ReleaseDate have jump groups
     }
 
     int itemCount = (int)_fileInfoManager->GetItemCount();
@@ -43,6 +64,43 @@ int FileRecyclerAdapter::GetBigStepTarget(int fromIdx, int direction) const
     {
         return GetInitial(_fileInfoManager->GetItem(index));
     };
+
+    if (releaseDateSort)
+    {
+        const auto yearOf = [this] (int index)
+        {
+            return GetReleaseYear(_fileInfoManager->GetItem(index),
+                _romBrowserController->GetGameDataService());
+        };
+        int year = yearOf(fromIdx);
+        if (direction > 0)
+        {
+            for (int i = fromIdx + 1; i < itemCount; i++)
+            {
+                if (isGame(i))
+                {
+                    int nextYear = yearOf(i);
+                    if (nextYear != 0 && nextYear != year)
+                        return i;
+                }
+            }
+            return -1;
+        }
+
+        int i = fromIdx - 1;
+        while (i >= 0 && (!isGame(i) || yearOf(i) == 0 || yearOf(i) == year))
+            i--;
+        if (i < 0)
+            return -1;
+        int previousYear = yearOf(i);
+        int groupStart = i;
+        while (groupStart > 0 && isGame(groupStart - 1) &&
+            yearOf(groupStart - 1) == previousYear)
+        {
+            groupStart--;
+        }
+        return groupStart;
+    }
 
     const char initial = initialOf(fromIdx);
 
