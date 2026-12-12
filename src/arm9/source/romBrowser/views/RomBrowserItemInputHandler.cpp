@@ -14,11 +14,6 @@ bool RomBrowserItemInputHandler::HandleInput(const InputProvider& inputProvider,
         _viewModel->Activate();
         return true;
     }
-    if (inputProvider.Triggered(InputKey::Y))
-    {
-        _viewModel->ShowGameActions();
-        return true;
-    }
     if (inputProvider.Triggered(InputKey::X))
     {
         _viewModel->ToggleFavorite();

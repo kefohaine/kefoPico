@@ -966,10 +966,10 @@ void App::HandleInput()
         _romBrowserBottomScreenView->Focus(_focusManager);
     }
 
-    // START takes a screenshot on press, once it has been released after boot.
-    if (!_inputRepeater.Current(InputKey::Start))
+    // Y takes a screenshot on press, once it has been released after boot.
+    if (!_inputRepeater.Current(InputKey::Y))
         _screenshotArmed = true;
-    else if (_screenshotArmed && !_fadeIn && _inputRepeater.Triggered(InputKey::Start))
+    else if (_screenshotArmed && !_fadeIn && _inputRepeater.Triggered(InputKey::Y))
     {
         _screenshotArmed = false;
         PlayUiSound(UiSound::Cancel);
@@ -992,6 +992,30 @@ void App::HandleInput()
                 I18n::Get(Str::ErrorPrefix), I18n::Get(Str::Unavailable));
             _toast->Show(message);
         }
+    }
+    else if (_inputRepeater.Triggered(InputKey::Y))
+    {
+        // Y is the global screenshot shortcut; do not forward it to the focused view.
+    }
+    else if (!_dialogPresenter.IsBottomSheetVisible() &&
+        _inputRepeater.Triggered(InputKey::Start))
+    {
+        // Show the selected game in the browser before the launch cue and hold.
+        auto& viewModel = _romBrowserController.GetRomBrowserViewModel();
+        if (viewModel.IsValid())
+        {
+            int selectedItem = viewModel->GetSelectedItem();
+            if (selectedItem >= 0)
+            {
+                const auto& item = viewModel->GetFileInfoManager().GetItem(selectedItem);
+                if (item.GetFileType()->GetClassification() == FileTypeClassification::Game)
+                {
+                    _romBrowserBottomScreenView->SelectItem(selectedItem);
+                    _romBrowserBottomScreenView->Focus(_focusManager);
+                }
+            }
+        }
+        _romBrowserController.LaunchSelectedGame();
     }
     else if (!_dialogPresenter.IsBottomSheetVisible() &&
         _inputRepeater.Triggered(InputKey::Select))

@@ -12,13 +12,13 @@ and the launcher's own `_pico/` folder and `_picoboot.nds` are not listed there.
 
 | Input | Action |
 |---|---|
-| A | Open an item; launch a selected game. |
+| A | Open folders; on a game, open Game Actions. |
 | B | Close the open item or sheet; in the browser, go up a folder (not at the drive root). |
 | X | Toggle the selected game's favorite mark. |
-| Y | Open the selected game's Game Actions. |
+| Y | Take a screenshot of both screens. |
 | Arrows | Navigate the menu. |
 | L / R | Leap to the next/previous group: by initial in name-sorted folders, or by year with Release date sorting. Recent sorting does not support leaps. |
-| START | Take a screenshot of both screens. |
+| START | Launch the selected game. |
 | SELECT | Launch a random game in the current folder, scrolling to it before launch. |
 
 ## Filter
@@ -99,8 +99,8 @@ a filled teal leaf for a game never
 launched, a green check for completed, a gold star for favorite, and a red
 heart for the most-launched game.
 
-**Y** on a game opens the **Game Actions** sheet with **Save** and
-**Attributes**; **A** launches it.
+**A** on a game opens the **Game Actions** sheet with **Save** and
+**Attributes**; **START** launches it.
 
 **Attributes** holds **Favorite** and **Completed** toggles with **Yes** or
 **No** at the right. Picking one flips its state and applies immediately.
@@ -128,7 +128,7 @@ Saves stay next to their ROM, exactly as the stock launcher keeps them:
 
 ## Screenshots
 
-**START** saves the current screens as `/_pico/screenshots/shotNNN_bot.bmp` and
+**Y** saves the current screens as `/_pico/screenshots/shotNNN_bot.bmp` and
 `shotNNN_top.bmp`.
 
 ## Random, music, DSi-only

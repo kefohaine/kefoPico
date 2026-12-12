@@ -70,6 +70,7 @@ enum class Str : u16
     KeyInitials,
     KeyRandom,
     KeyStartGame,
+    KeyTakeScreenshot,
     BindingArrows,
     BindingTriggers,
     ShowingRange,
