@@ -24,6 +24,7 @@ public:
     /// @brief gameCode is the file's internal game code when the caller has
     ///        it loaded, or nullptr; it keys the game's persisted data.
     virtual void LaunchFile(const FileInfo& fileInfo, const char* gameCode = nullptr) = 0;
+    virtual void LaunchSelectedGame() = 0;
     /// @brief Picks a random game of the current folder and schedules its
     ///        launch one second from now, so the browser can show it first.
     /// @return The item index picked, or -1 when there is no game to pick.
@@ -50,12 +51,6 @@ public:
     virtual void HideGameActions() = 0;
     virtual void ShowAttributes(const FileInfo& fileInfo) = 0;
     virtual void HideAttributes() = 0;
-    virtual void ShowAdvanced(const FileInfo& fileInfo) = 0;
-    virtual void HideAdvanced() = 0;
-    /// @brief Starts browsing the card to pick the game's custom cheat file.
-    virtual void ShowCustomCheatPicker(const FileInfo& fileInfo) = 0;
-    virtual bool IsPickingCheat() const = 0;
-    virtual void CompleteCheatPick(const FileInfo& fileInfo) = 0;
     virtual void ShowSave(const FileInfo& fileInfo) = 0;
     virtual void HideSave() = 0;
     /// @brief Remembers the slot for the game's next launch. Temporary choices
@@ -98,9 +93,6 @@ public:
     virtual const IIconRepository& GetIconRepository() const = 0;
     virtual const IBannerRepository& GetBannerRepository() const = 0;
     virtual const ICheatRepository& GetCheatRepository() const = 0;
-    /// @brief The repository for this game: its custom cheat file when set,
-    ///        otherwise the global usrcheat.dat.
-    virtual const ICheatRepository& GetCheatRepositoryForGame(const char* fileName) const = 0;
     virtual IGameDataService* GetGameDataService() = 0;
     /// @brief Whether a file name is classified as a game (ROM or a
     ///        file-associated extension). Reads no card.

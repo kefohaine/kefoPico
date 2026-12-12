@@ -43,11 +43,6 @@ public:
     virtual bool HasUnpathedFlaggedEntry() const = 0;
     virtual void RecordLaunch(const char* fileName, const char* gameCode,
         const char* fullPath, const char* lastPlayedDateTime) = 0;
-    /// @brief Stores the release date parsed from the file name. Returns true
-    ///        when the recorded value changed.
-    virtual bool SetReleaseDate(const char* fileName, const char* releaseDate) = 0;
-    virtual bool SetCustomLanguage(const char* fileName, const char* language) = 0;
-    virtual bool SetCustomCheat(const char* fileName, const char* path) = 0;
 
     /// @brief Unordered access to all entries, for building derived lists
     ///        (e.g. recents). Indices are only valid until the next mutation.

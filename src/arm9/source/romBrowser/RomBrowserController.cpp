@@ -24,44 +24,6 @@
 static constexpr u16 LAUNCH_HOLD_FRAMES = 60; // one second between the cue and the game
 #include "RomBrowserController.h"
 
-/// @brief Reads a trailing numeric date from a game file name:
-///        Game.20251211.nds -> 2025-12-11. An incomplete month keeps only the
-///        year; an incomplete day keeps only year and month.
-static void ParseReleaseDate(const char* fileName, char* out, u32 size)
-{
-    out[0] = 0;
-    if (!fileName || size < 5)
-        return;
-    const char* extension = strrchr(fileName, '.');
-    if (!extension)
-        return;
-    const char* segment = extension;
-    while (segment > fileName && segment[-1] != '.')
-        segment--;
-    if (segment == fileName)
-        return;
-    u32 length = extension - segment;
-    if (length < 4 || length > 8)
-        return;
-    for (u32 i = 0; i < length; i++)
-    {
-        if (segment[i] < '0' || segment[i] > '9')
-            return;
-    }
-
-    char year[5];
-    memcpy(year, segment, 4);
-    year[4] = 0;
-    if (length == 4)
-        mini_snprintf(out, size, "%s", year);
-    else if (length == 5)
-        mini_snprintf(out, size, "%s", year);
-    else if (length == 6 || length == 7)
-        mini_snprintf(out, size, "%s-%.2s", year, segment + 4);
-    else
-        mini_snprintf(out, size, "%s-%.2s-%.2s", year, segment + 4, segment + 6);
-}
-
 RomBrowserController::RomBrowserController(
     IAppSettingsService* appSettingsService, IGameDataService* gameDataService,
     IBgmService* bgmService, TaskQueueBase* ioTaskQueue, TaskQueueBase* bgTaskQueue)
@@ -111,6 +73,13 @@ void RomBrowserController::LaunchWithSave(const FileInfo& fileInfo, const char* 
     _launchReady = false;
     PlayUiSound(UiSound::Launch);
     _stateMachine.Fire(RomBrowserStateTrigger::Launch);
+}
+
+void RomBrowserController::LaunchSelectedGame()
+{
+    const FileInfo* game = GetSelectedGame();
+    if (game)
+        LaunchFile(*game, FindGameCode(_romBrowserViewModel->GetSelectedItem()));
 }
 
 const FileInfo* RomBrowserController::GetSelectedGame() const
@@ -227,21 +196,6 @@ void RomBrowserController::SetFilters(bool favoritesFilter, bool completedFilter
 
 void RomBrowserController::NavigateUp()
 {
-    if (_pickingCheat)
-    {
-        TCHAR cwd[256];
-        bool haveCwd = f_getcwd(cwd, sizeof(cwd)) == FR_OK;
-        const char* colon = haveCwd ? strchr(cwd, ':') : nullptr;
-        const char* slash = colon ? colon + 1 : cwd;
-        bool atPickerRoot = !haveCwd || !strcmp(slash, "/");
-        if (atPickerRoot)
-        {
-            _pickingCheat = false;
-            PlayUiSound(UiSound::Cancel);
-            NavigateToPath(_cheatPickReturnPath[0] ? _cheatPickReturnPath : "/");
-            return;
-        }
-    }
     if (_isAtRoot)
         return;
     PlayUiSound(UiSound::Cancel);
@@ -282,44 +236,6 @@ void RomBrowserController::ShowAttributes(const FileInfo& fileInfo)
 void RomBrowserController::HideAttributes()
 {
     _stateMachine.Fire(RomBrowserStateTrigger::HideAttributes);
-}
-
-void RomBrowserController::ShowAdvanced(const FileInfo& fileInfo)
-{
-    _triggerFileInfo = FileInfo(fileInfo);
-    PlayUiSound(UiSound::Action);
-    _stateMachine.Fire(RomBrowserStateTrigger::ShowAdvanced);
-}
-
-void RomBrowserController::HideAdvanced()
-{
-    _stateMachine.Fire(RomBrowserStateTrigger::HideAdvanced);
-}
-
-void RomBrowserController::ShowCustomCheatPicker(const FileInfo& fileInfo)
-{
-    _triggerFileInfo = FileInfo(fileInfo);
-    StringUtil::Copy(_cheatPickGame, fileInfo.GetFileName(), sizeof(_cheatPickGame));
-    TCHAR cwd[256];
-    if (f_getcwd(cwd, sizeof(cwd)) == FR_OK)
-        StringUtil::Copy(_cheatPickReturnPath, cwd, sizeof(_cheatPickReturnPath));
-    _pickingCheat = true;
-    _startCheatPickNavigation = true;
-    HideAdvanced();
-}
-
-void RomBrowserController::CompleteCheatPick(const FileInfo& fileInfo)
-{
-    TCHAR fullPath[256];
-    if (BuildCurrentFolderFilePath(fileInfo.GetFileName(), fullPath,
-        sizeof(fullPath) / sizeof(fullPath[0])) == FR_OK)
-    {
-        if (_gameDataService->SetCustomCheat(_cheatPickGame, fullPath))
-            _gameDataService->SaveAsync(_ioTaskQueue);
-    }
-    _pickingCheat = false;
-    PlayUiSound(UiSound::Action);
-    NavigateToPath(_cheatPickReturnPath[0] ? _cheatPickReturnPath : "/");
 }
 
 void RomBrowserController::ShowSave(const FileInfo& fileInfo)
@@ -580,13 +496,6 @@ void RomBrowserController::Update()
 
     // A sheet whose settings changed on close waits for the rebuild it asked
     // for, then closes on the following frame.
-    if (_startCheatPickNavigation &&
-        _stateMachine.GetCurrentState() == RomBrowserState::Browser)
-    {
-        _startCheatPickNavigation = false;
-        NavigateToPath("/_pico");
-    }
-
     if (_hideFiltersAfterApply)
     {
         _hideFiltersAfterApply = false;
@@ -776,21 +685,6 @@ void RomBrowserController::HandleFolderLoadDoneTrigger()
     LOG_DEBUG("RomBrowserStateTrigger::FolderLoadDone\n");
     _romBrowserViewModel.Reset();
     _sdFolder = std::move(_newSdFolder);
-    if (_sdFolder)
-    {
-        bool changed = false;
-        for (int i = 0; i < _sdFolder->GetFileCount(); i++)
-        {
-            const auto* file = _sdFolder->GetFiles()[i];
-            if (file->GetFileType()->GetClassification() != FileTypeClassification::Game)
-                continue;
-            char releaseDate[11];
-            ParseReleaseDate(file->GetFileName(), releaseDate, sizeof(releaseDate));
-            changed |= _gameDataService->SetReleaseDate(file->GetFileName(), releaseDate);
-        }
-        if (changed)
-            _gameDataService->SaveAsync(_ioTaskQueue);
-    }
     _romBrowserViewModel = SharedPtr<RomBrowserViewModel>::MakeShared(this, _navigateFileName);
     BackfillFavoritePaths();
 
@@ -1015,27 +909,9 @@ void RomBrowserController::SetPicoLoaderParams() const
     }
 }
 
-const ICheatRepository& RomBrowserController::GetCheatRepositoryForGame(
-    const char* fileName) const
-{
-    const auto* entry = fileName ? _gameDataService->GetEntry(fileName) : nullptr;
-    const char* path = entry ? entry->customCheat.GetString() : "";
-    if (path[0] == 0)
-        return *_cheatRepository;
-    if (strcmp(_customCheatPath, path) != 0)
-    {
-        StringUtil::Copy(_customCheatPath, path, sizeof(_customCheatPath));
-        _customCheatRepository = UsrCheatRepositoryFactory().FromUsrCheatDat(path);
-        if (!_customCheatRepository)
-            _customCheatRepository = std::make_unique<EmptyCheatRepository>();
-    }
-    return *_customCheatRepository;
-}
-
 void RomBrowserController::LoadCheats() const
 {
-    auto cheats = GetCheatRepositoryForGame(_triggerFileInfo.GetFileName())
-        .GetCheatsForGame(_triggerFileInfo.GetFastFileRef());
+    auto cheats = _cheatRepository->GetCheatsForGame(_triggerFileInfo.GetFastFileRef());
     auto cheatData = PicoLoaderCheatDataFactory().CreateCheatData(cheats);
     pload_setCheatData(cheatData);
 }

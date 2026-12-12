@@ -20,13 +20,6 @@ struct GameDataEntry
     bool favorite = false;
     /// @brief Marked as finished by the user (long-press X in the browser).
     bool completed = false;
-    /// @brief Release date parsed from the file name: YYYY, YYYY-MM or
-    ///        YYYY-MM-DD. Empty when the name carries no valid date.
-    String<char, 11> releaseDate;
-    /// @brief Per-game language override ("system" or a language setting).
-    String<char, 16> customLanguage;
-    /// @brief Per-game usrcheat.dat path; empty uses the global file.
-    String<char, 256> customCheat;
     /// @brief "YYYY-MM-DD HH:MM", empty when never launched. Lexicographic
     ///        order equals chronological order.
     String<char, 20> lastPlayed;

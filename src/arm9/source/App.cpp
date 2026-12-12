@@ -34,7 +34,6 @@
 #include "romBrowser/views/DisplaySettingsBottomSheetView.h"
 #include "romBrowser/views/QuickActionsBottomSheetView.h"
 #include "romBrowser/views/AttributesBottomSheetView.h"
-#include "romBrowser/views/AdvancedBottomSheetView.h"
 #include "romBrowser/views/SaveBottomSheetView.h"
 #include "romBrowser/FileType/FileType.h"
 #include "romBrowser/views/BadgeUtils.h"
@@ -66,8 +65,7 @@ App::App(IAppSettingsService& appSettingsService, IBgmService& bgmService, IGame
     , _texturePaletteVram((vu16*)0x6880000)
     , _mainVramContext(nullptr, &_mainObjVram, &_textureVram, &_texturePaletteVram)
     , _subVramContext(nullptr, &_subObjVram, nullptr, nullptr)
-    , _screenshot(&_ioTaskQueue, &_mainObjVram, &_mainObjDialogVram, &_subObjVram)
-    , _appSettingsService(appSettingsService)
+        , _appSettingsService(appSettingsService)
     , _bgmService(bgmService)
     , _inputProvider(&_keyInputSource, &_touchInputSource)
     , _inputRepeater(&_inputProvider,
@@ -194,13 +192,9 @@ void App::VCountIrq()
 
 void App::VBlankIrq()
 {
-    // left alone only while the main engine holds the top screen's palettes for a screenshot
-    if (!_screenshot.IsMirrorInPlace())
-    {
-        // a vcount still pending here is the last frame's, and would run after this walk
-        rtos_ackIrqMask(RTOS_IRQ_VCOUNT);
-        _mainObjPltt.VBlank();
-    }
+    // a vcount still pending here is the last frame's, and would run after this walk
+    rtos_ackIrqMask(RTOS_IRQ_VCOUNT);
+    _mainObjPltt.VBlank();
     VBlank::NotifyIrq();
 }
 
@@ -420,16 +414,6 @@ void App::HandleTrigger(RomBrowserStateTrigger trigger, RomBrowserState newState
             HandleHideAttributesTrigger();
             break;
         }
-        case RomBrowserStateTrigger::ShowAdvanced:
-        {
-            HandleShowAdvancedTrigger();
-            break;
-        }
-        case RomBrowserStateTrigger::HideAdvanced:
-        {
-            HandleHideAdvancedTrigger();
-            break;
-        }
         case RomBrowserStateTrigger::ShowSave:
         {
             HandleShowSaveTrigger();
@@ -578,18 +562,6 @@ void App::HandleShowAttributesTrigger()
 }
 
 void App::HandleHideAttributesTrigger()
-{
-    _dialogPresenter.CloseDialog();
-    _romBrowserBottomScreenView->Focus(_focusManager);
-}
-
-void App::HandleShowAdvancedTrigger()
-{
-    ShowSheet<AdvancedBottomSheetView>(&_romBrowserController,
-        &_theme->GetMaterialColorScheme(), _theme->GetFontRepository());
-}
-
-void App::HandleHideAdvancedTrigger()
 {
     _dialogPresenter.CloseDialog();
     _romBrowserBottomScreenView->Focus(_focusManager);
@@ -773,29 +745,12 @@ void App::HandleChangeDisplayModeTrigger(RomBrowserState newState)
 
 void App::Update()
 {
-    // Copying the captured frame out of vram is far too long for vblank.
-    _screenshot.Update();
-
     if (_toast)
     {
         const char* jumpLetter = _romBrowserController.ConsumeBigStepJump();
         if (jumpLetter && jumpLetter[0] != 0)
             _toast->Show(jumpLetter);
 
-        switch (Screenshot::TakeResult())
-        {
-            case Screenshot::Result::Saved:
-                _toast->Show(I18n::Get(Str::ScreenshotSaved));
-                break;
-            case Screenshot::Result::Failed:
-                _toast->Show(I18n::Get(Str::ScreenshotSaveFailed));
-                break;
-            case Screenshot::Result::Busy:
-                _toast->Show(I18n::Get(Str::ScreenshotBusy));
-                break;
-            case Screenshot::Result::None:
-                break;
-        }
         _toast->Update();
     }
 
@@ -897,10 +852,7 @@ void App::Draw()
     // Last, so nothing the browser draws afterwards can land on top of it.
     if (_toast)
     {
-        if (_screenshot.IsMirroringMainEngine())
-            _toast->Suppress();
-        else
-            _toast->Draw(mainGraphicsContext);
+        _toast->Draw(mainGraphicsContext);
     }
 
     _mainObjPltt.EndOfFrame();
@@ -911,7 +863,6 @@ void App::Draw()
 void App::VBlank()
 {
     dma_ntrStopDirect(0); // stop hblank dma
-    _screenshot.VBlankBegin();
     _inputProvider.Sample();
     _inputRepeater.Update();
     // The main engine keeps the boot page as drawn until the fade begins.
@@ -941,7 +892,7 @@ void App::VBlank()
     if (_toast)
         _toast->VBlank();
 
-    if (_romBrowserBottomScreenViewModel.IsRomBrowserVisible() && !_screenshot.IsBusy())
+    if (_romBrowserBottomScreenViewModel.IsRomBrowserVisible())
     {
         _romBrowserTopScreenView->VBlank();
     }
@@ -949,12 +900,6 @@ void App::VBlank()
 
     _vblankTextureLoader.VBlank();
 
-    if (_screenshot.MirrorSubEngineIfPending())
-    {
-        if (_romBrowserTopScreenView)
-            _romBrowserTopScreenView->MirrorToMainEngine();
-        _screenshot.ArmMirroredCapture();
-    }
 }
 
 void App::StoreVramState(VramState& vramState) const
@@ -989,16 +934,6 @@ void App::HandleInput()
         _romBrowserBottomScreenView->Focus(_focusManager);
     }
 
-    // START takes a screenshot on press, once it has been released after boot.
-    if (!_inputRepeater.Current(InputKey::Start))
-        _screenshotArmed = true;
-    else if (_screenshotArmed && !_fadeIn && _inputRepeater.Triggered(InputKey::Start))
-    {
-        _screenshotArmed = false;
-        PlayUiSound(UiSound::Cancel);
-        _screenshot.RequestBothScreens();
-    }
-
     // Leaping by initial only makes sense in name order. Under most recent
     // sorting the triggers do nothing but say so.
     const bool leapBlocked =
@@ -1015,6 +950,27 @@ void App::HandleInput()
                 I18n::Get(Str::ErrorPrefix), I18n::Get(Str::Unavailable));
             _toast->Show(message);
         }
+    }
+    else if (!_dialogPresenter.IsBottomSheetVisible() &&
+        _inputRepeater.Triggered(InputKey::Start))
+    {
+        // Show the game START is about to launch in the browser before the
+        // launch cue plays, the same way SELECT shows its random pick.
+        auto& viewModel = _romBrowserController.GetRomBrowserViewModel();
+        if (viewModel.IsValid())
+        {
+            int selectedItem = viewModel->GetSelectedItem();
+            if (selectedItem >= 0)
+            {
+                const auto& item = viewModel->GetFileInfoManager().GetItem(selectedItem);
+                if (item.GetFileType()->GetClassification() == FileTypeClassification::Game)
+                {
+                    _romBrowserBottomScreenView->SelectItem(selectedItem);
+                    _romBrowserBottomScreenView->Focus(_focusManager);
+                }
+            }
+        }
+        _romBrowserController.LaunchSelectedGame();
     }
     else if (!_dialogPresenter.IsBottomSheetVisible() &&
         _inputRepeater.Triggered(InputKey::Select))

@@ -14,8 +14,6 @@
 #include "checkboxChecked.h"
 #include "Version.h"
 #include "i18n/I18n.h"
-#include "rtcIpc.h"
-#include "backlightIpc.h"
 #include "romBrowser/views/SheetUtils.h"
 #include "AboutBottomSheetView.h"
 
@@ -30,11 +28,10 @@
 #define BY_Y                58
 #define BUILD_X             sheet::Border
 #define BUILD_WIDTH         168
-#define BUILD_Y             70
+#define BUILD_Y             74
 #define COMMIT_X            184
 #define COMMIT_WIDTH        56
-#define SUBTITLE_Y          (BUILD_Y + sheet::RowHeight)
-#define ROWS_Y              (SUBTITLE_Y + 18)
+#define ROWS_Y              sheet::Below(BUILD_Y, sheet::RowHeight)
 #define ROW_SPACING         sheet::MenuRowHeight
 
 AboutBottomSheetView::AboutBottomSheetView(SharedPtr<AboutViewModel> viewModel,
@@ -70,8 +67,6 @@ AboutBottomSheetView::AboutBottomSheetView(SharedPtr<AboutViewModel> viewModel,
         mini_snprintf(_commitText, sizeof(_commitText), "(%s)", kLauncherBuild);
     _commitLabel = sheet::AddLabel(*this, fontRepository, FontType::Medium7_5,
         COMMIT_WIDTH, 16, _commitText, Alignment::End);
-    _subtitleLabel = sheet::AddLabel(*this, fontRepository, FontType::Regular10,
-        sheet::ContentWidth, 48, "", Alignment::Start);
 
     static const Icon kIcons[ITEM_COUNT] =
     {
@@ -106,34 +101,12 @@ void AboutBottomSheetView::Update()
     _forkBy->SetText(I18n::Get(Str::ByKefo));
     _buildLabel->SetText(_buildText);
     _commitLabel->SetText(_commitText);
-
-    rtc_datetime_t dateTime;
-    rtc_readDateTime(&dateTime);
-    auto bcd = [] (u8 value) { return (value >> 4) * 10 + (value & 0xF); };
-    char subtitle[96];
-    int length = mini_snprintf(subtitle, sizeof(subtitle), "20%02d-%02d-%02d %02d:%02d",
-        bcd(dateTime.date.year), bcd(dateTime.date.month), bcd(dateTime.date.monthDay),
-        bcd(dateTime.time.hour), bcd(dateTime.time.minute));
-    if (++_batteryQueryFrames >= 60)
-    {
-        _batteryQueryFrames = 0;
-        battery_query();
-    }
-    if (battery_isKnown())
-    {
-        const char* battery = battery_isExternalPower() ? I18n::Get(Str::ExternalPower)
-            : (battery_isLow() ? I18n::Get(Str::BatteryLow) : I18n::Get(Str::BatteryOk));
-        mini_snprintf(subtitle + length, sizeof(subtitle) - length, "  %s", battery);
-    }
-    _subtitleLabel->SetText(subtitle);
-
     _upstreamName->SetPosition(LEFT_X, y + NAME_Y);
     _upstreamBy->SetPosition(LEFT_X, y + BY_Y);
     _forkName->SetPosition(RIGHT_X, y + NAME_Y);
     _forkBy->SetPosition(RIGHT_X, y + BY_Y);
     _buildLabel->SetPosition(BUILD_X, y + BUILD_Y);
     _commitLabel->SetPosition(COMMIT_X, y + BUILD_Y);
-    _subtitleLabel->SetPosition(BUILD_X, y + SUBTITLE_Y);
     MenuSheetView::Update();
 }
 
@@ -157,7 +130,6 @@ void AboutBottomSheetView::Draw(GraphicsContext& graphicsContext)
         paint(_forkBy, body);
         paint(_buildLabel, faint);
         paint(_commitLabel, faint);
-        paint(_subtitleLabel, faint);
         BottomSheetView::Draw(graphicsContext);
 
         int logoY = _position.y + LOGO_Y;

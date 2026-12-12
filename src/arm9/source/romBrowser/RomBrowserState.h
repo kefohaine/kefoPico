@@ -7,7 +7,6 @@ enum class RomBrowserState
     GameInfo,
     GameActions,
     Attributes,
-    Advanced,
     Save,
     LoadingFolder,
     Launching,

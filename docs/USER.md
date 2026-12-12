@@ -12,13 +12,13 @@ and the launcher's own `_pico/` folder and `_picoboot.nds` are not listed there.
 
 | Input | Action |
 |---|---|
-| A | Open a folder or another file, or launch the selected game. |
+| A | Open a folder or another file, or the selected game's actions sheet. |
 | B | Close the open sheet; in the browser, go up a folder (not at the drive root). |
 | X | Toggle the selected game's favorite mark. |
-| Y | Open the selected game's Game Actions. |
+| Y | Coming soon. |
 | Arrows | Navigate the menu. |
 | L / R | Jump straight to the next/previous initial's first game in name-sorted folders and toast the initial; with Recent sorting the toast says Unavailable. |
-| START | Take a screenshot. |
+| START | Launch the selected game. |
 | SELECT | Pick a random game, show it, then launch it a second later. |
 
 ## Filter
@@ -32,8 +32,7 @@ effect when you close the sheet.
 
 ## About
 
-**About** shows credits, the build, and a live line under the GitHub address
-with the date, time and battery state. It then opens **Settings** and **Cheats**
+**About** shows credits and the build, then opens **Settings** and **Cheats**
 in separate sheets. Cheats is the codes sheet for the game selected in the
 browser.
 
@@ -60,9 +59,6 @@ The **Accessibility** sheet has three rows:
   it differs from the current one.
 
 **Display** holds Light (when the console has levels), Layout and Sorting;
-Sorting also includes **Release date**, read from a trailing numeric segment in
-the game's file name (`Game.20251211.nds`). It stores only the complete leading
-sections: `2025`, `2025-12`, or `2025-12-11`, sorted newest first.
 **Appearance** opens the theme
 selector, previewing the selected theme on the top screen; choosing one
 restarts the launcher.
@@ -100,14 +96,8 @@ a filled teal leaf for a game never
 launched, a green check for completed, a gold star for favorite, and a red
 heart for the most-launched game.
 
-**Y** on a game opens the **Game Actions** sheet with **Save**, **Attributes**
-and **Advanced**; **A** launches it.
-
-**Advanced** holds two per-game rows. **Language** cycles through Automatic and
-the five languages and saves the choice as `customLanguage`. **Custom Cheats**
-opens a browser starting in `/_pico` (all files and folders, no extension
-filter); choosing a file stores its path as `customCheat`, and that file is used
-for the game's cheats instead of the global `usrcheat.dat`.
+**A** on a game opens the **Actions** sheet with **Save** and
+**Attributes**.
 
 **Attributes** holds **Favorite** and **Completed** toggles with **Yes** or
 **No** at the right. Picking one flips its state and applies immediately.
@@ -132,11 +122,6 @@ off keeps existing records.
 Saves stay next to their ROM, exactly as the stock launcher keeps them:
 `/Games/nds/Some Game.nds` uses `/Games/nds/Some Game.sav`. The one exception is
 `/_pico/temporary.sav`, which the launcher deletes at every boot when present.
-
-## Screenshots
-
-**START** saves the current screens as `/_pico/screenshots/shotNNN_bot.bmp` and
-`shotNNN_top.bmp`.
 
 ## Random, music, DSi-only
 
